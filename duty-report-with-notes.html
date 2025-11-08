@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דיווח תורנות</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2563eb;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .date {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 18px;
+        }
+        
+        .duty-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .duty-card {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .duty-card.completed {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+        
+        .duty-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .duty-type {
+            font-weight: bold;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .duty-time {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .teacher-select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background: white;
+        }
+        
+        .report-btn {
+            width: 100%;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            background: #2563eb;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        
+        .report-btn:hover {
+            background: #1d4ed8;
+        }
+        
+        .report-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+        
+        .report-btn.completed {
+            background: #28a745;
+        }
+        
+        .message {
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .no-duties {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .emoji {
+            font-size: 24px;
+        }
+        
+        .field-assignments {
+            background: #e3f2fd;
+            border: 1px solid #1976d2;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .field-assignments h3 {
+            font-size: 16px;
+            color: #1976d2;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .field-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        
+        .field-item {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        
+        .field-name {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .grade-badge {
+            background: #1976d2;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .notes-field {
+            width: 100%;
+            padding: 8px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+        }
+        
+        .notes-field:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        
+        .saved-notes {
+            margin-top: 10px;
+            padding: 8px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            font-size: 14px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏫 דיווח תורנות</h1>
+        <div class="date" id="currentDate"></div>
+        
+        <!-- Field Assignments -->
+        <div id="fieldAssignments" class="field-assignments">
+            <!-- Will be populated by JavaScript -->
+        </div>
+        
+        <div id="dutyList" class="duty-list">
+            <!-- Duties will be loaded here -->
+        </div>
+        
+        <div id="message"></div>
+    </div>
+
+    <script>
+        // Configuration
+        const STORAGE_KEY = 'teacherDuties';
+        const DUTY_TYPES = {
+            morning: { label: 'תורנות בוקר', time: '07:30', icon: '🌅' },
+            break1: { label: 'הפסקה ראשונה', time: '09:50-10:15', icon: '☕' },
+            break2: { label: 'הפסקה שנייה', time: '11:50-12:05', icon: '🍽️' }
+        };
+
+        const HEBREW_DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+        const HEBREW_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+
+        // Field assignments data
+        const FIELD_ASSIGNMENTS = {
+            basketball: {
+                name: 'כדורסל/כדורגל',
+                icon: '🏀',
+                grades: ['ה׳', 'ו׳', 'ב׳', 'ד׳', 'ג׳', 'ו׳']
+            },
+            dodgeball: {
+                name: 'מחניים',
+                icon: '🎯',
+                grades: ['ב׳', 'ד׳', 'ה׳', 'ג׳', 'ו׳', 'ד׳']
+            },
+            westernPath: {
+                name: 'שביל מערבי',
+                icon: '🛤️',
+                grades: ['ה׳', 'ב׳', 'ה׳', 'ו׳', 'ד׳', 'ג׳']
+            }
+        };
+
+        // Get data from localStorage (shared with main app)
+        function getAppData() {
+            const data = localStorage.getItem(STORAGE_KEY);
+            return data ? JSON.parse(data) : { teachers: [], dutyShifts: [] };
+        }
+
+        // Save data to localStorage
+        function saveAppData(data) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // Format Hebrew date
+        function formatHebrewDate(date) {
+            const day = HEBREW_DAYS[date.getDay()];
+            const dayNum = date.getDate();
+            const month = HEBREW_MONTHS[date.getMonth()];
+            return `${day}, ${dayNum} ב${month}`;
+        }
+
+        // Get today's duties
+        function getTodayDuties() {
+            const data = getAppData();
+            const today = new Date().toISOString().split('T')[0];
+            return data.dutyShifts.filter(shift => shift.date === today);
+        }
+
+        // Mark duty as completed
+        function markDutyCompleted(dutyId, notes = '') {
+            const data = getAppData();
+            const duty = data.dutyShifts.find(d => d.id === dutyId);
+            if (duty) {
+                duty.isCompleted = true;
+                duty.reportedAt = new Date().toISOString();
+                duty.notes = notes;
+                saveAppData(data);
+                showMessage('התורנות דווחה בהצלחה! ✓', 'success');
+                renderDuties(); // Re-render
+                renderFieldAssignments(); // Re-render field assignments
+            }
+        }
+
+        // Show message
+        function showMessage(text, type) {
+            const messageEl = document.getElementById('message');
+            messageEl.textContent = text;
+            messageEl.className = `message ${type}`;
+            setTimeout(() => {
+                messageEl.textContent = '';
+                messageEl.className = 'message';
+            }, 3000);
+        }
+
+        // Render duties
+        function renderDuties() {
+            const dutyList = document.getElementById('dutyList');
+            const duties = getTodayDuties();
+            const data = getAppData();
+            
+            if (duties.length === 0) {
+                dutyList.innerHTML = '<div class="no-duties"><p class="emoji">😴</p><p>אין תורנויות להיום</p></div>';
+                return;
+            }
+            
+            dutyList.innerHTML = duties.map(duty => {
+                const teacher = data.teachers.find(t => t.id === duty.teacherId);
+                const dutyType = DUTY_TYPES[duty.type];
+                const isCompleted = duty.isCompleted;
+                
+                return `
+                    <div class="duty-card ${isCompleted ? 'completed' : ''}" data-duty-id="${duty.id}">
+                        <div class="duty-header">
+                            <div class="duty-type">
+                                <span>${dutyType.icon}</span>
+                                <span>${dutyType.label}</span>
+                            </div>
+                            <div class="duty-time">${dutyType.time}</div>
+                        </div>
+                        
+                        ${teacher ? `
+                            <select class="teacher-select" ${isCompleted ? 'disabled' : ''}>
+                                <option value="">בחרי מורה</option>
+                                ${data.teachers.filter(t => t.isActive).map(t => `
+                                    <option value="${t.id}" ${t.id === teacher.id ? 'selected' : ''}>
+                                        ${t.name}
+                                    </option>
+                                `).join('')}
+                            </select>
+                        ` : '<p>לא משובץ</p>'}
+                        
+                        <button 
+                            class="report-btn ${isCompleted ? 'completed' : ''}"
+                            onclick="handleReport('${duty.id}')"
+                            ${!teacher || isCompleted ? 'disabled' : ''}
+                        >
+                            ${isCompleted ? '✓ דווח' : 'דווח ביצוע'}
+                        </button>
+                        
+                        ${!isCompleted ? `
+                            <textarea 
+                                class="notes-field" 
+                                id="notes-${duty.id}"
+                                placeholder="הערות (אופציונלי) - לדוגמה: תלמיד נפל, בעיה עם שער..."
+                                maxlength="200"
+                                rows="2"
+                            ></textarea>
+                        ` : duty.notes ? `
+                            <div class="saved-notes">
+                                <strong>הערות:</strong> ${duty.notes}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render field assignments
+        function renderFieldAssignments() {
+            const fieldAssignmentsEl = document.getElementById('fieldAssignments');
+            const dayIndex = new Date().getDay();
+            
+            if (dayIndex === 6) { // Saturday
+                fieldAssignmentsEl.style.display = 'none';
+                return;
+            }
+            
+            const arrayIndex = dayIndex === 0 ? 0 : dayIndex - 1;
+            
+            fieldAssignmentsEl.innerHTML = `
+                <h3><span>📍</span> חלוקת מגרשים להיום:</h3>
+                <div class="field-list">
+                    ${Object.entries(FIELD_ASSIGNMENTS).map(([key, field]) => `
+                        <div class="field-item">
+                            <div class="field-name">
+                                <span>${field.icon}</span>
+                                <span>${field.name}</span>
+                            </div>
+                            <span class="grade-badge">שכבה ${field.grades[arrayIndex]}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Handle report button click
+        function handleReport(dutyId) {
+            const card = document.querySelector(`[data-duty-id="${dutyId}"]`);
+            const select = card.querySelector('.teacher-select');
+            const selectedTeacherId = select.value;
+            const notesField = document.getElementById(`notes-${dutyId}`);
+            const notes = notesField ? notesField.value.trim() : '';
+            
+            if (!selectedTeacherId) {
+                showMessage('נא לבחור מורה', 'error');
+                return;
+            }
+            
+            // Check if the selected teacher is the assigned teacher
+            const data = getAppData();
+            const duty = data.dutyShifts.find(d => d.id === dutyId);
+            
+            if (duty.teacherId !== selectedTeacherId) {
+                showMessage('ניתן לדווח רק אם את המורה המשובצת', 'error');
+                return;
+            }
+            
+            markDutyCompleted(dutyId, notes);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set current date
+            document.getElementById('currentDate').textContent = formatHebrewDate(new Date());
+            
+            // Check if we have demo data
+            const data = getAppData();
+            if (data.teachers.length === 0) {
+                // Load demo data for testing
+                const demoData = {
+                    teachers: [
+                        { id: '1', name: 'שרה כהן', isActive: true },
+                        { id: '2', name: 'רחל לוי', isActive: true },
+                        { id: '3', name: 'מרים דוד', isActive: true }
+                    ],
+                    dutyShifts: [
+                        { id: 'd1', date: new Date().toISOString().split('T')[0], type: 'morning', teacherId: '1' },
+                        { id: 'd2', date: new Date().toISOString().split('T')[0], type: 'break1', teacherId: '2' },
+                        { id: 'd3', date: new Date().toISOString().split('T')[0], type: 'break2', teacherId: '3' }
+                    ]
+                };
+                saveAppData(demoData);
+            }
+            
+            // Render duties
+            renderDuties();
+            
+            // Render field assignments
+            renderFieldAssignments();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(() => {
+                renderDuties();
+                renderFieldAssignments();
+            }, 30000);
+        });
+    </script>
+</body>
+</html>
